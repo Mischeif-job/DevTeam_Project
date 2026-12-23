@@ -1,4 +1,14 @@
 <?php
-$conn=mysqli_connect('localhost', 'root', '', 'admission_db');
-mysqli_set_charset($conn,'utf8');
+$host = "localhost";
+$user = "root";
+$pass = "";
+$db   = "admission_db";
+
+$conn = new mysqli($host, $user, $pass, $db);
+
+if ($conn->connect_error) {
+    die("เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " . $conn->connect_error);
+}
+
+$conn->set_charset("utf8mb4");
 ?>
