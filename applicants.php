@@ -1,232 +1,201 @@
 
-<?php
-// เชื่อมต่อฐานข้อมูล
-$host = "localhost";
-$dbname = "admission_db";
-$username = "root";
-$password = "";
-
-try {
-    $conn = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-        $username,
-        $password
-    );
-
-    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-} catch(PDOException $e) {
-    die("เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " . $e->getMessage());
+<style>
+/* ตั้งค่าพื้นฐาน */
+* {
+    box-sizing: border-box;
 }
 
-// รับค่าค้นหา
-$keyword = $_GET['keyword'] ?? '';
-$search_by = $_GET['search_by'] ?? 'std_fullname';
-
-// กำหนดฟิลด์ที่อนุญาตให้ค้นหา
-$allowed = [
-    'citizen_id',
-    'std_fullname',
-    'std_level',
-    'std_major'
-];
-
-if (!in_array($search_by, $allowed)) {
-    $search_by = 'std_fullname';
+body {
+    margin: 0;
+    font-family: Arial, Tahoma, sans-serif;
+    background: #f4f7fb;
+    color: #333;
 }
 
-// ดึงข้อมูลจากฐานข้อมูล
-$sql = "SELECT * FROM student
-        WHERE std_fullname IS NOT NULL
-        AND TRIM(std_fullname) <> ''";
-
-if ($keyword != '') {
-    $sql .= " AND $search_by LIKE :keyword";
+/* ส่วนหัวเว็บไซต์ */
+header {
+    background: #1769aa;
+    color: white;
+    text-align: center;
+    padding: 25px 15px;
 }
 
-$sql .= " ORDER BY std_date DESC, id DESC";
-
-$stmt = $conn->prepare($sql);
-
-if ($keyword != '') {
-    $stmt->bindValue(':keyword', "%$keyword%");
+header h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
 }
 
-$stmt->execute();
-
-$students = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-// ป้องกัน HTML
-function h($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+header p {
+    margin: 0;
+    font-size: 15px;
 }
-?>
 
-<!DOCTYPE html>
-<html lang="th">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+/* เมนูนำทาง */
+nav {
+    background: #ffffff;
+    text-align: center;
+    padding: 15px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+}
 
-<title>รายชื่อผู้สมัครเรียนล่าสุด</title>
+nav a {
+    color: #1769aa;
+    text-decoration: none;
+    margin: 0 15px;
+    font-weight: bold;
+    font-size: 14px;
+}
 
+nav a:hover {
+    color: #0d4778;
+}
 
-</head>
+/* กล่องเนื้อหา */
+.container {
+    max-width: 1150px;
+    margin: 35px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+}
 
-<body>
-    <header>
-    <h2>🌸 ระบบรับสมัครนักเรียนออนไลน์ 🌸</h2>
-    <p>วิทยาลัยฮอร์กวอร์ต</p>
-</header>
+/* หัวข้อและช่องค้นหา */
+.header {
+    margin-bottom: 25px;
+}
 
-<!-- เมนูนำทาง -->
-<nav>
-    <a href="index.html">หน้าหลัก</a>
-    <a href="register.php">สมัครเรียน</a>
-    <a href="applicants.php">รายชื่อผู้สมัคร</a>
-    <a href="summary.php">สรุปผล</a>
-</nav>
+.header h2 {
+    color: #1769aa;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
 
-<div class="container">
+.search {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
 
-    <div class="header">
+.search label {
+    font-weight: bold;
+}
 
-        <h2>รายชื่อผู้สมัครเรียนล่าสุด</h2>
+.search select,
+.search input {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 14px;
+}
 
-        <!-- ค้นหาข้อมูล -->
-        <form class="search" method="GET" action="applicants.php">
+.search input {
+    min-width: 200px;
+}
 
-            <label>ค้นหาด้วย</label>
+/* ปุ่ม */
+button,
+.btn-add {
+    border: none;
+    border-radius: 5px;
+    padding: 10px 16px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+}
 
-            <select name="search_by">
+.btn-search {
+    background: #1769aa;
+    color: white;
+}
 
-                <option value="std_fullname"
-                    <?php if($search_by == 'std_fullname') echo 'selected'; ?>>
-                    ชื่อ-นามสกุล
-                </option>
+.btn-add {
+    display: inline-block;
+    background: #28a36a;
+    color: white;
+}
 
-                <option value="citizen_id"
-                    <?php if($search_by == 'citizen_id') echo 'selected'; ?>>
-                    เลขประจำตัวประชาชน
-                </option>
+.btn-delete {
+    background: #dc3545;
+    color: white;
+    padding: 7px 13px;
+}
 
-                <option value="std_level"
-                    <?php if($search_by == 'std_level') echo 'selected'; ?>>
-                    ระดับชั้น
-                </option>
+.btn-edit {
+    background: #f0ad4e;
+    color: white;
+    padding: 7px 13px;
+}
 
-                <option value="std_major"
-                    <?php if($search_by == 'std_major') echo 'selected'; ?>>
-                    สาขาวิชา
-                </option>
+button:hover,
+.btn-add:hover {
+    opacity: 0.8;
+}
 
-            </select>
+/* ตารางรายชื่อ */
+.table-box {
+    width: 100%;
+    overflow-x: auto;
+}
 
-            <input type="text"
-                name="keyword"
-                placeholder="พิมพ์คำค้นหา"
-                value="<?php echo h($keyword); ?>">
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
 
-            <button class="btn-search" type="submit">
-                ค้นหา
-            </button>
+thead {
+    background: #1769aa;
+    color: white;
+}
 
-        </form>
+th,
+td {
+    padding: 13px 10px;
+    border-bottom: 1px solid #e5e5e5;
+    text-align: center;
+    font-size: 14px;
+}
 
-        <a href="add.php" class="btn-add">
-            + เพิ่มผู้สมัครใหม่
-        </a>
+tbody tr:hover {
+    background: #f0f7ff;
+}
 
-    </div>
+/* ป้ายระดับชั้น */
+.level {
+    display: inline-block;
+    background: #e3f2fd;
+    color: #1769aa;
+    padding: 5px 10px;
+    border-radius: 5px;
+}
 
-    <!-- ตารางแสดงข้อมูล -->
-    <div class="table-box">
+.date {
+    white-space: nowrap;
+}
 
-        <table>
+/* รองรับมือถือ */
+@media (max-width: 600px) {
+    .container {
+        margin: 15px;
+        padding: 15px;
+    }
 
-            <thead>
+    nav a {
+        display: inline-block;
+        margin: 7px;
+    }
 
-                <tr>
-                    <th>เลขประจำตัวประชาชน</th>
-                    <th>คำนำหน้า</th>
-                    <th>ชื่อ-นามสกุล</th>
-                    <th>ระดับชั้น</th>
-                    <th>สาขาวิชา</th>
-                    <th>วันที่สมัคร</th>
-                    <th>ลบ</th>
-                    <th>แก้ไข</th>
-                </tr>
+    .search {
+        align-items: stretch;
+        flex-direction: column;
+    }
 
-            </thead>
-
-            <tbody>
-
-            <?php if(count($students) > 0): ?>
-
-                <?php foreach($students as $row): ?>
-
-                <tr>
-
-                    <td>
-                        <?php echo h($row['citizen_id']); ?>
-                    </td>
-
-                    <td>
-                        <?php echo h($row['std_title']); ?>
-                    </td>
-
-                    <td>
-                        <?php echo h($row['std_fullname']); ?>
-                    </td>
-
-                    <td>
-                        <span class="level">
-                            <?php echo h($row['std_level']); ?>
-                        </span>
-                    </td>
-
-                    <td>
-                        <?php echo h($row['std_major']); ?>
-                    </td>
-
-                    <td class="date">
-                        <?php echo h($row['std_date']); ?>
-                    </td>
-
-                    <td>
-                        <a href="delete.php?id=<?php echo (int)$row['id']; ?>"
-                        onclick="return confirm('ต้องการลบข้อมูลนี้หรือไม่?')">
-                            <button class="btn-delete">ลบ</button>
-                        </a>
-                    </td>
-
-                    <td>
-                        <a href="edit.php?id=<?php echo (int)$row['id']; ?>">
-                            <button class="btn-edit">แก้ไข</button>
-                        </a>
-                    </td>
-
-                </tr>
-
-                <?php endforeach; ?>
-
-            <?php else: ?>
-
-                <tr>
-                    <td colspan="8" style="text-align:center;">
-                        ไม่พบข้อมูลผู้สมัคร
-                    </td>
-                </tr>
-
-            <?php endif; ?>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
-</body>
-</html>
+    .search input,
+    .search select {
+        width: 100%;
+    }
+}
+</style>
